@@ -1,0 +1,53 @@
+{
+    "total_tests": 9,
+    "passed": 9,
+    "failed": 0,
+    "overall_status": "PASS",
+    "results": [
+        {
+            "test": "Application Startup",
+            "status": "PASS",
+            "details": "Canvas application loaded"
+        },
+        {
+            "test": "Canvas Dimensions",
+            "status": "PASS",
+            "details": "{'width': 600, 'height': 400}"
+        },
+        {
+            "test": "Canvas Pixel Detection",
+            "status": "PASS",
+            "details": "Active pixel detected at animation frame 280"
+        },
+        {
+            "test": "Hover-Drag-Click Race",
+            "status": "PASS",
+            "details": "15px drag completed; race window=50ms; attempts=1"
+        },
+        {
+            "test": "Canvas Coordinate Drift",
+            "status": "PASS",
+            "details": "Target moved from 100 to 115"
+        },
+        {
+            "test": "Corrupted State Rejection",
+            "status": "PASS",
+            "details": "[{\"code\": \"INVALID_BALANCE\", \"message\": \"Invalid balance received from WebSocket\", \"timestamp\": \"2026-12-23T11:05:33.822Z\"}]"
+        },
+        {
+            "test": "Last Valid State Preservation",
+            "status": "PASS",
+            "details": "{\"balance\": 1010, \"active\": false}"
+        },
+        {
+            "test": "Fibonacci WebSocket Jitter",
+            "status": "PASS",
+            "details": "Injected delays: [1000, 1000, 2000, 3000, 5000, 8000]"
+        },
+        {
+            "test": "Circuit Breaker",
+            "status": "PASS",
+            "details": "Three failures correctly opened the circuit"
+        }
+    ]
+}

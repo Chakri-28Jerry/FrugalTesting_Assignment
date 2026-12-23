@@ -1,0 +1,277 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Frugal Testing Canvas Automation</title>
+    <style>
+        body {
+            font-family: Arial;
+            text-align: center;
+            background: #f4f4f4;
+        }
+
+        canvas {
+            border: 2px solid black;
+            background: white;
+        }
+
+        #status, #interactionStatus, #errorStatus {
+            font-weight: bold;
+            margin: 12px;
+        }
+
+        #errorStatus {
+            color: red;
+        }
+    </style>
+</head>
+
+<body>
+
+<h1>Dynamic Canvas Testing Platform</h1>
+
+<div id="status">Connecting...</div>
+<div id="interactionStatus">Waiting for interaction</div>
+<div id="errorStatus"></div>
+
+<canvas id="testCanvas" width="600" height="400"></canvas>
+
+<script>
+const canvas = document.getElementById("testCanvas");
+const ctx = canvas.getContext("2d");
+
+let active = false;
+let balance = 1000;
+let x = 100;
+let y = 150;
+let dragging = false;
+let selected = false;
+let drift = 15;
+window.__canvasPosition = { x, y };
+
+window.__appErrors = [];
+window.__lastValidState = {
+    balance: 1000,
+    active: false
+};
+
+function reportError(code, message) {
+    const error = {
+        code: code,
+        message: message,
+        timestamp: new Date().toISOString()
+    };
+
+    window.__appErrors.push(error);
+
+    document.getElementById("errorStatus").innerText =
+        "Application Error: " + message;
+
+    document.getElementById("interactionStatus").innerText =
+        "Invalid state rejected";
+}
+
+function validateMessage(data) {
+    if (
+        typeof data.balance !== "number" ||
+        !Number.isFinite(data.balance) ||
+        !Number.isInteger(data.balance) ||
+        data.balance < 0 ||
+        data.balance > 1000000
+    ) {
+        reportError(
+            "INVALID_BALANCE",
+            "Invalid balance received from WebSocket"
+        );
+        return false;
+    }
+
+    if (typeof data.active !== "boolean") {
+        reportError(
+            "INVALID_ACTIVE_STATE",
+            "Invalid active state"
+        );
+        return false;
+    }
+
+    return true;
+}
+
+function draw() {
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+    ctx.fillStyle = active ? "#00cc66" : "#999999";
+    ctx.fillRect(x, y, 100, 60);
+
+    ctx.fillStyle = "black";
+    ctx.font = "18px Arial";
+    ctx.fillText("Balance: " + balance, 20, 30);
+
+    requestAnimationFrame(draw);
+}
+
+draw();
+
+const socket = new WebSocket("ws://127.0.0.1:8000/ws");
+
+socket.onopen = () => {
+    document.getElementById("status").innerText =
+        "WebSocket Connected";
+};
+
+socket.onmessage = (event) => {
+    try {
+        const data = JSON.parse(event.data);
+
+        if (!validateMessage(data)) {
+            return;
+        }
+
+        active = data.active;
+        balance = data.balance;
+
+        window.__lastValidState = {
+            balance: balance,
+            active: active
+        };
+
+        document.getElementById("errorStatus").innerText = "";
+
+    } catch (error) {
+        reportError("INVALID_JSON", error.message);
+    }
+};
+
+socket.onerror = () => {
+    reportError("WEBSOCKET_ERROR", "WebSocket connection failed");
+};
+
+function getPosition(event) {
+    const rect = canvas.getBoundingClientRect();
+
+    return {
+        x: event.clientX - rect.left,
+        y: event.clientY - rect.top
+    };
+}
+
+// Coordinate and hover handling
+
+canvas.addEventListener("pointermove", (event) => {
+    const pos = getPosition(event);
+
+    if (
+        !dragging &&
+        pos.x >= x &&
+        pos.x <= x + 100 &&
+        pos.y >= y &&
+        pos.y <= y + 60
+    ) {
+        document.getElementById("interactionStatus").innerText =
+            "Rectangle Hovered";
+    }
+});
+
+canvas.addEventListener("pointerdown", (event) => {
+    const pos = getPosition(event);
+
+    if (
+        pos.x >= x &&
+        pos.x <= x + 100 &&
+        pos.y >= y &&
+        pos.y <= y + 60
+    ) {
+        dragging = true;
+        canvas.setPointerCapture(event.pointerId);
+
+        document.getElementById("interactionStatus").innerText =
+            "Dragging Started";
+    }
+});
+
+canvas.addEventListener("pointerup", () => {
+    if (dragging) {
+        dragging = false;
+        x += drift;
+
+        document.getElementById("interactionStatus").innerText =
+            "Drag Completed - 15px Drift Applied";
+
+        window.__canvasPosition = { x, y };
+    }
+});
+
+canvas.addEventListener("click", (event) => {
+    const pos = getPosition(event);
+
+    if (
+        pos.x >= x &&
+        pos.x <= x + 100 &&
+        pos.y >= y &&
+        pos.y <= y + 60
+    ) {
+        selected = true;
+
+        document.getElementById("interactionStatus").innerText =
+            "Rectangle Clicked Successfully";
+    }
+});
+
+// Pixel detection using requestAnimationFrame
+
+window.detectActiveCanvasPixel = function() {
+    return new Promise((resolve) => {
+        function inspect() {
+            const image = ctx.getImageData(
+                x + 50,
+                y + 30,
+                1,
+                1
+            ).data;
+
+            const isActive =
+                image[1] > 150 &&
+                image[0] < 50 &&
+                image[2] < 150;
+
+            if (isActive) {
+                resolve({
+                    active: true,
+                    x: x + 50,
+                    y: y + 30
+                });
+            } else {
+                requestAnimationFrame(inspect);
+            }
+        }
+
+        requestAnimationFrame(inspect);
+    });
+};
+
+// Find current rectangle coordinates from rendered pixels
+
+window.findCanvasTarget = function() {
+    const image = ctx.getImageData(
+        0, 0, canvas.width, canvas.height
+    );
+
+    for (let py = 0; py < canvas.height; py++) {
+        for (let px = 0; px < canvas.width; px++) {
+            const index = (py * canvas.width + px) * 4;
+
+            if (
+                image.data[index] === 0 &&
+                image.data[index + 1] === 204 &&
+                image.data[index + 2] === 102
+            ) {
+                return { x: px, y: py };
+            }
+        }
+    }
+
+    return null;
+};
+
+</script>
+</body>
+</html>

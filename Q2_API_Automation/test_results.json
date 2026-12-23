@@ -1,0 +1,33 @@
+{
+    "total_tests": 5,
+    "passed": 5,
+    "failed": 0,
+    "overall_status": "PASS",
+    "results": [
+        {
+            "test": "Dynamic Transaction Creation",
+            "status": "PASS",
+            "details": "Transaction ID: f1d36c8c-148d-467a-848d-25d32571d7b8"
+        },
+        {
+            "test": "HMAC-SHA512 Generation",
+            "status": "PASS",
+            "details": "Generated MAC length: 128 hexadecimal characters"
+        },
+        {
+            "test": "Authenticated PUT Request",
+            "status": "PASS",
+            "details": "HTTP 200: {\"status\":\"success\",\"message\":\"Transaction updated securely\",\"transaction_id\":\"f1d36c8c-148d-467a-848d-25d32571d7b8\",\"hash_chain\":\"42997018a6acd21fba9a02c39f9628033dca5c44a0a184c5fde6b0245e6d9b81\"}"
+        },
+        {
+            "test": "Replay Timing",
+            "status": "PASS",
+            "details": "Replay sent 0.000ms after first PUT completed"
+        },
+        {
+            "test": "Replay Attack Detection",
+            "status": "PASS",
+            "details": "HTTP 409: {\"error\":\"REPLAY_ATTACK_DETECTED\",\"message\":\"Duplicate request rejected\"}"
+        }
+    ]
+}

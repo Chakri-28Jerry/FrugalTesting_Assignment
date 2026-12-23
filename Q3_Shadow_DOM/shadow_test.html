@@ -1,0 +1,83 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Q3 Shadow DOM Test</title>
+</head>
+<body>
+
+<h2>Q3 Nested Shadow DOM Testing</h2>
+
+<div id="test-result" role="status" aria-live="polite">
+    Waiting for interaction
+</div>
+
+<outer-component></outer-component>
+
+<script>
+function randomClass() {
+    return "x-" + Math.random().toString(36).substring(2, 12);
+}
+
+class InnerComponent extends HTMLElement {
+    constructor() {
+        super();
+
+        const root = this.attachShadow({ mode: "open" });
+
+        root.innerHTML = `
+            <div class="${randomClass()}">
+                <button
+                    role="button"
+                    aria-label="commit"
+                    aria-pressed="false">
+                    Commit
+                </button>
+            </div>
+        `;
+
+        root.querySelector('[role="button"]')
+            .addEventListener("click", () => {
+                const button = root.querySelector('[role="button"]');
+                button.setAttribute("aria-pressed", "true");
+
+                document.querySelector("#test-result")
+                    .textContent = "Transaction committed";
+            });
+    }
+}
+
+class MiddleComponent extends HTMLElement {
+    constructor() {
+        super();
+
+        const root = this.attachShadow({ mode: "open" });
+
+        root.innerHTML = `
+            <div class="${randomClass()}">
+                <inner-component></inner-component>
+            </div>
+        `;
+    }
+}
+
+class OuterComponent extends HTMLElement {
+    constructor() {
+        super();
+
+        const root = this.attachShadow({ mode: "open" });
+
+        root.innerHTML = `
+            <section class="${randomClass()}">
+                <middle-component></middle-component>
+            </section>
+        `;
+    }
+}
+
+customElements.define("inner-component", InnerComponent);
+customElements.define("middle-component", MiddleComponent);
+customElements.define("outer-component", OuterComponent);
+</script>
+
+</body>
+</html>

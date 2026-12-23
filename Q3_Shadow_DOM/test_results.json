@@ -1,0 +1,16 @@
+﻿{
+  "question": "Q3 - Shadow DOM and Accessibility Tree Testing",
+  "shadow_dom_tests": {
+    "nested_shadow_dom_element_located": "PASS",
+    "dynamic_css_classes_avoided": "PASS",
+    "accessible_control_activated": "PASS",
+    "aria_live_region_updated": "PASS"
+  },
+  "accessibility_tree_tests": {
+    "accessibility_tree_inspected": "PASS",
+    "button_role_identified": "PASS",
+    "accessible_name_identified": "PASS",
+    "status_region_identified": "PASS"
+  },
+  "overall_result": "PASS"
+}
